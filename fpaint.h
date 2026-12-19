@@ -19,7 +19,7 @@
 #include <string.h>
 
 #define FP_NAME     "FPaint"
-#define FP_VERSION  "1.1"
+#define FP_VERSION  "0.3"
 #define MAXDIM      4096
 
 /* ---- constants older headers may lack ---- */

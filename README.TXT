@@ -1,4 +1,4 @@
-FPaint 1.0 - a GEM paint program for TOS, MultiTOS and MiNT
+FPaint 0.3 - a GEM paint program for TOS, MultiTOS and MiNT
 ==============================================================
 
 BUILDING
@@ -97,7 +97,7 @@ reads SCRAP.IMG, SCRAP.IFF or SCRAP.PNG as a brush.
 
 STREX SCRIPTING
 ---------------
-FPaint 1.1 has a STREX port, FPAINT.1 (STREX is the Atari's ARexx), when
+FPaint 0.3 has a STREX port, FPAINT.1 (STREX is the Atari's ARexx), when
 STREX's REXXD.PRG runs under MiNT (MultiTOS, XaAES), MagiC or Geneva. On
 plain TOS FPaint runs as before, without it; STREX=OFF in the environment
 turns it off anywhere. Return codes are ARexx's: 0 done, 5 not possible
