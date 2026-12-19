@@ -1,0 +1,7 @@
+# object files and the built program
+*.o
+FPAINT.PRG
+# editor / Finder leftovers
+*.bak
+.DS_Store
+_to_delete/
