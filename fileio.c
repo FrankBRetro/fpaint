@@ -9,9 +9,12 @@
  */
 #include "fpaint.h"
 #include <mint/osbind.h>
+#include <mint/mintbind.h>
 #include <ctype.h>
 
-static char fs_dir[256], fs_name[64];
+/* Both file selector buffers are 256 bytes: the AES may return long names
+   (we ask for them with shel_write(9, 0x0101) in main.c). */
+static char fs_dir[256], fs_name[256];
 
 static void fs_init(void)
 {
@@ -49,8 +52,77 @@ int fsel_path(char *out, const char *title, const char *defname)
         p[1] = 0;
     else
         out[0] = 0;
+    if (strlen(out) + strlen(fs_name) > 255)
+    {
+        msg_show("That path and name are too long.");
+        return 0;
+    }
     strcat(out, fs_name);
     return 1;
+}
+
+/*
+ * The file name of a path, shortened in the middle with "..." to at most
+ * max characters, for window titles and messages (an alert line holds
+ * about 30 characters). buf must hold max + 1 bytes.
+ */
+const char *name_short(const char *path, char *buf, int max)
+{
+    const char *n = path_base(path);
+    int len = (int)strlen(n), head, tail;
+
+    if (len <= max)
+        return n;
+    head = (max - 3) / 2;
+    tail = max - 3 - head;
+    memcpy(buf, n, head);
+    memcpy(buf + head, "...", 3);
+    strcpy(buf + head + 3, n + len - tail);
+    return buf;
+}
+
+/*
+ * Does the drive and folder of path take names longer than 8.3?
+ * Dpathconf(3) is the longest name; plain TOS has no such call and
+ * returns an error, which also means 8.3.
+ */
+int long_names_ok(const char *path)
+{
+    char dir[256];
+    const char *b = path_base(path);
+    long n;
+
+    if (b == path)
+        strcpy(dir, ".");
+    else
+    {
+        size_t k = (size_t)(b - path);
+        memcpy(dir, path, k);
+        dir[k] = 0;
+    }
+    n = Dpathconf(dir, 3);
+    return n > 12;
+}
+
+/*
+ * A name typed without an extension gets one. On a TOS (8.3) drive the
+ * name is cut to 8 characters first, so no LONGNA~1 style names appear.
+ */
+static void add_ext(char *path)
+{
+    char *b = (char *)path_base(path);
+
+    if (strrchr(b, '.'))
+        return;
+    if (long_names_ok(path))
+    {
+        if (strlen(path) + 4 <= 255)
+            strcat(path, ".iff");
+        return;
+    }
+    if (strlen(b) > 8)
+        b[8] = 0;
+    strcat(path, ".IFF");
 }
 
 static int ext_is(const char *path, const char *ext)
@@ -110,7 +182,7 @@ int image_save(const char *path, const Image *im, char *err)
 
 void file_open(const char *path)
 {
-    char buf[256], err[128];
+    char buf[256], err[128], sn[32];
     Image im;
     Doc *d;
 
@@ -122,7 +194,7 @@ void file_open(const char *path)
     progress_begin("Loading...");
     if (!image_load(path, &im, err)) {
         progress_end();
-        msg_show("Could not load %s|%s", path_base(path), err);
+        msg_show("Could not load %s|%s", name_short(path, sn, 30), err);
         return;
     }
     progress_end();
@@ -145,14 +217,14 @@ void file_open(const char *path)
 
 static int save_to(Doc *d, const char *path)
 {
-    char err[128];
+    char err[128], sn[32];
     int ok;
 
     progress_begin("Saving...");
     ok = image_save(path, &d->img, err);
     progress_end();
     if (!ok) {
-        msg_show("Could not save %s|%s", path_base(path), err);
+        msg_show("Could not save %s|%s", name_short(path, sn, 30), err);
         return 0;
     }
     if (path != d->path)
@@ -176,14 +248,13 @@ int file_save_as(Doc *d)
 
     if (!fsel_path(buf, "Save as (.IFF, .PNG or .IMG)", base))
         return 0;
-    if (!strchr(path_base(buf), '.'))
-        strcat(buf, ".IFF");
+    add_ext(buf);
     return save_to(d, buf);
 }
 
 void brush_load(void)
 {
-    char buf[256], err[128];
+    char buf[256], err[128], sn[32];
     Image im;
     int t;
 
@@ -192,7 +263,7 @@ void brush_load(void)
     progress_begin("Loading brush...");
     if (!image_load(buf, &im, err)) {
         progress_end();
-        msg_show("Could not load %s|%s", path_base(buf), err);
+        msg_show("Could not load %s|%s", name_short(buf, sn, 30), err);
         return;
     }
     progress_end();
@@ -208,7 +279,7 @@ void brush_load(void)
 
 void brush_save(void)
 {
-    char buf[256], err[128];
+    char buf[256], err[128], sn[32];
     Image im;
     int ok;
 
@@ -218,8 +289,7 @@ void brush_save(void)
     }
     if (!fsel_path(buf, "Save brush (.IFF, .PNG or .IMG)", "BRUSH.IFF"))
         return;
-    if (!strchr(path_base(buf), '.'))
-        strcat(buf, ".IFF");
+    add_ext(buf);
     if (!brush_to_image(&g_custom, &im, g_bg < g_custom.ncol ? g_bg : 0)) {
         msg_show("Not enough memory.");
         return;
@@ -228,6 +298,6 @@ void brush_save(void)
     ok = image_save(buf, &im, err);
     progress_end();
     if (!ok)
-        msg_show("Could not save %s|%s", path_base(buf), err);
+        msg_show("Could not save %s|%s", name_short(buf, sn, 30), err);
     image_free(&im);
 }

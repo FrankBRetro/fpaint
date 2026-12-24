@@ -136,6 +136,17 @@ shown at once, unless UPDATE OFF holds that back until UPDATE ON.
 SPIRO.REX (in STREX\) draws a spirograph, worked out in REXX and plotted
 a pixel at a time, and saves it:  RX SPIRO C:\SPIRO.IMG
 
+LONG FILE NAMES
+---------------
+FPaint tells the AES it can take long file names, so with an AES that
+supports them (the new EmuTOS-based AES with SpriNT) the file selector
+returns names such as "My first picture.png". Long names are shortened
+with "..." in window titles and messages. When you type a name without
+an extension, FPaint adds .iff on a drive that takes long names, and on
+a TOS (8.3) drive cuts the name to 8 characters and adds .IFF. Names
+with spaces passed by the desktop (ARGV or VA_START) open correctly.
+Older AESes ignore the request and FPaint gets 8.3 names as before.
+
 LICENCE
 -------
 FPaint is free software under the MIT licence; see LICENSE.

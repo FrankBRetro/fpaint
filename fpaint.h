@@ -376,6 +376,8 @@ int  file_save_as(Doc *d);
 void brush_load(void);
 void brush_save(void);
 const char *path_base(const char *p);
+const char *name_short(const char *path, char *buf, int max);
+int  long_names_ok(const char *path);
 
 /* ---- quant.c ---- */
 int  mc_quantise(const RGB *cols, const unsigned long *wts, int n,

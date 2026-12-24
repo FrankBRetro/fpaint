@@ -139,11 +139,11 @@ static void close_cb(int choice, void *ud)
 
 void doc_close_request(Doc *d)
 {
-    char buf[160];
+    char buf[160], sn[32];
 
     if (d->dirty) {
         sprintf(buf, "Save changes to|%s?",
-                d->path[0] ? path_base(d->path) : "Untitled");
+                d->path[0] ? name_short(d->path, sn, 30) : "Untitled");
         ask_show(buf, "Save", "Discard", "Cancel", close_cb, d);
         return;
     }
@@ -181,9 +181,19 @@ static void open_cmdline(const char *s)
             break;
         n = 0;
         if (*s == '\'' || *s == '"') {
+            /* AV protocol: a name with spaces is quoted, and a quote
+               inside it is doubled */
             char q = *s++;
-            while (*s && *s != q && n < 255)
+            while (*s && n < 255)
+            {
+                if (*s == q)
+                {
+                    if (s[1] != q)
+                        break;
+                    s++;
+                }
                 buf[n++] = *s++;
+            }
             if (*s)
                 s++;
         } else {
@@ -607,7 +617,9 @@ int main(int argc, char *argv[])
     wind_get_grect(0, WF_WORKXYWH, &g_desk);
     g_multitask = (aes_global[1] != 1);
     if (aes_global[0] >= 0x400) {
-        shel_write(9, 1, 0, NULL, NULL);      /* we understand AP_TERM */
+        /* 0x0001: we handle AP_TERM (save or ask, then quit);
+           0x0100: the file selector may return long names */
+        shel_write(9, 0x0101, 0, NULL, NULL);
         if (appl_getinfo(11, &o1, &o2, &o3, &o4) && (o1 & 0x80))
             g_iconify_ok = 1;
     }

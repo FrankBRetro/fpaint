@@ -137,8 +137,11 @@ const char *path_base(const char *p)
 
 void doc_settitle(Doc *d)
 {
+    char sn[64];
+
+    /* a long name is shortened so it fits title[96] */
     sprintf(d->title, " %s%s ", d->dirty ? "*" : "",
-            d->path[0] ? path_base(d->path) : "Untitled");
+            d->path[0] ? name_short(d->path, sn, 60) : "Untitled");
     if (d->win > 0)
         wind_set_str(d->win, WF_NAME, d->title);
 }
@@ -357,6 +360,7 @@ static void doc_fetch(void *c, int y, int x0, int n, short *out)
 static void draw_iconified(Doc *d, const GRECT *wk, const GRECT *r)
 {
     short pxy[4];
+    char sn[24];
 
     pxy[0] = r->g_x; pxy[1] = r->g_y;
     pxy[2] = r->g_x + r->g_w - 1; pxy[3] = r->g_y + r->g_h - 1;
@@ -364,7 +368,7 @@ static void draw_iconified(Doc *d, const GRECT *wk, const GRECT *r)
     ui_box(wk->g_x, wk->g_y, wk->g_w, wk->g_h, UI_WHITE, 0);
     ui_text(wk->g_x + 4, wk->g_y + 4, "FPaint", UI_BLACK);
     ui_text(wk->g_x + 4, wk->g_y + 6 + g_ch,
-            d->path[0] ? path_base(d->path) : "Untitled", UI_BLACK);
+            d->path[0] ? name_short(d->path, sn, 20) : "Untitled", UI_BLACK);
     vs_clip(g_vh, 0, pxy);
 }
 

@@ -9,6 +9,8 @@
  */
 #include "fpaint.h"
 #include <mint/osbind.h>
+#include <mint/mintbind.h>
+#include <ctype.h>
 #include <unistd.h>
 
 void clip_dir(char *dir)
@@ -28,20 +30,56 @@ void clip_dir(char *dir)
         strcat(dir, "\\");
 }
 
+static int is_scrap(const char *n)
+{
+    static const char want[] = "scrap.";
+    int i;
+
+    for (i = 0; want[i]; i++)
+        if (tolower((unsigned char)n[i]) != want[i])
+            return 0;
+    return 1;
+}
+
+/*
+ * Remove the old SCRAP.* files. Fsfirst()/Fsnext() only give 8.3 names,
+ * so on MiNT the folder is read with Dopendir()/Dreaddir(); plain TOS
+ * answers EINVFN (-32) and the Fsfirst() loop is used instead.
+ */
 static void clip_clean(const char *dir)
 {
-    char pat[256], f[256];
-    _DTA dta, *old = Fgetdta();
+    char path[256], names[8][256], ent[260];
+    size_t k = strlen(dir);
+    long h;
+    int n = 0, i;
 
-    Fsetdta(&dta);
-    sprintf(pat, "%sSCRAP.*", dir);
-    if (Fsfirst(pat, 0) == 0) {
-        do {
-            sprintf(f, "%s%s", dir, dta.dta_name);
-            unlink(f);
-        } while (Fsnext() == 0);
+    strcpy(path, dir);
+    if (k > 3 && (path[k - 1] == '\\' || path[k - 1] == '/'))
+        path[k - 1] = 0;
+    h = Dopendir(path, 0);
+    if (h < 0 && h >= -100)
+    {
+        _DTA dta, *old = Fgetdta();
+
+        Fsetdta(&dta);
+        sprintf(path, "%sSCRAP.*", dir);
+        if (Fsfirst(path, 0) == 0)
+        {
+            do
+            {
+                sprintf(path, "%s%s", dir, dta.dta_name);
+                unlink(path);
+            } while (Fsnext() == 0);
+        }
+        Fsetdta(old);
+        return;
     }
-    Fsetdta(old);
+    while (n < 8 && Dreaddir(sizeof ent, h, ent) == 0)
+        if (is_scrap(ent + 4) && strlen(dir) + strlen(ent + 4) < 256)
+            sprintf(names[n++], "%s%s", dir, ent + 4);
+    Dclosedir(h);
+    for (i = 0; i < n; i++)
+        unlink(names[i]);
 }
 
 static void announce(void)
