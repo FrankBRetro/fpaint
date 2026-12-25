@@ -225,6 +225,7 @@ static long fp_command(void *user, char *line_, RxsResult *res)
         i = image_save(buf, &d->img, err);
         graf_mouse(MF_ARROW, NULL);
         if (!i) return RXS_RC_ERROR;
+        desk_refresh(buf);
         strncpy(d->path, buf, sizeof d->path - 1);
         doc_set_dirty(d, 0);
         doc_settitle(d);

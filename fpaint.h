@@ -88,6 +88,7 @@
 #define FP_VA_START    0x4711
 #define FP_AV_STARTED  0x4738
 #define FP_SC_CHANGED  80
+#define FP_SH_WDRAW    72     /* to the desktop: files on a drive changed */
 
 /* ---- core types ---- */
 typedef struct { unsigned char r, g, b; } RGB;
@@ -378,6 +379,7 @@ void brush_save(void);
 const char *path_base(const char *p);
 const char *name_short(const char *path, char *buf, int max);
 int  long_names_ok(const char *path);
+void desk_refresh(const char *path);
 
 /* ---- quant.c ---- */
 int  mc_quantise(const RGB *cols, const unsigned long *wts, int n,

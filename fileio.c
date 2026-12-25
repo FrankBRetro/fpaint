@@ -105,6 +105,29 @@ int long_names_ok(const char *path)
 }
 
 /*
+ * Tell the desktop that files on path's drive changed (SH_WDRAW), so a
+ * window showing that folder is redrawn with the new file in it.
+ * The desktop is application 0. When FPaint itself is application 0
+ * (single-tasking TOS) there is no desktop running to tell.
+ */
+void desk_refresh(const char *path)
+{
+    short msg[8];
+
+    if (g_apid == 0)
+        return;
+    msg[0] = FP_SH_WDRAW;
+    msg[1] = g_apid;
+    msg[2] = 0;
+    if (path[0] && path[1] == ':')
+        msg[3] = (short)(toupper((unsigned char)path[0]) - 'A');
+    else
+        msg[3] = (short)Dgetdrv();
+    msg[4] = msg[5] = msg[6] = msg[7] = 0;
+    appl_write(0, 16, msg);
+}
+
+/*
  * A name typed without an extension gets one. On a TOS (8.3) drive the
  * name is cut to 8 characters first, so no LONGNA~1 style names appear.
  */
@@ -231,6 +254,7 @@ static int save_to(Doc *d, const char *path)
         strncpy(d->path, path, sizeof d->path - 1);
     d->dirty = 0;
     doc_settitle(d);
+    desk_refresh(path);
     return 1;
 }
 
@@ -299,5 +323,7 @@ void brush_save(void)
     progress_end();
     if (!ok)
         msg_show("Could not save %s|%s", name_short(buf, sn, 30), err);
+    else
+        desk_refresh(buf);
     image_free(&im);
 }

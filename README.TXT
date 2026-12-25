@@ -44,6 +44,8 @@ saving, colour reduction, perspective, printing) show a progress window
 with a Cancel button and keep every window redrawn. The busy bee is
 shown only while the pointer is over a paint window. AP_TERM, iconify
 (AES 4.1) and VA_START are supported.
+After saving a picture or brush, or copying to the clipboard, FPaint
+tells the desktop (SH_WDRAW) so its windows show the new file.
 
 The file selector (fsel_exinput) is the system's and is modal to
 FPaint only, as in every GEM program.

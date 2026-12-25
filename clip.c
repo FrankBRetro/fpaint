@@ -120,7 +120,10 @@ void clip_copy(void)
     if (!img_save(dir, &im, err))
         msg_show("Could not write the clipboard:|%s", err);
     else
+    {
         announce();
+        desk_refresh(dir);
+    }
     progress_end();
     image_free(&im);
 }
