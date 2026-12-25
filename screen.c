@@ -11,7 +11,7 @@
  *              and vr_trnfm, so interleaved and non-interleaved both work
  *   PF_PACKED  8-bit chunky graphics cards (EdDI)
  *   PF_TRUE    15/16/24/32-bit, pixel layout from vq_scrninfo (EdDI),
- *              Falcon RGB565 assumed when EdDI is missing
+ *              otherwise chosen by the number of planes (see setup_true)
  * Monochrome is ordered-dithered. Palette switching is done with vs_color.
  */
 #include "fpaint.h"
@@ -117,15 +117,41 @@ static void setup_true(const short *si)
         build_tab(gtab, si + 32, si[9]);
         build_tab(btab, si + 48, si[10]);
         intel_order = (si[14] & 0x80) != 0;
-    } else {
-        /* no EdDI: assume Falcon high colour RGB565 */
-        static const short rb[5] = { 11, 12, 13, 14, 15 };
-        static const short gb[6] = { 5, 6, 7, 8, 9, 10 };
-        static const short bb[5] = { 0, 1, 2, 3, 4 };
-        build_tab(rtab, rb, 5);
-        build_tab(gtab, gb, 6);
-        build_tab(btab, bb, 5);
-        bytespp = 2;
+    }
+    else
+    {
+        /*
+         * No EdDI: go by the number of planes, never "more than 8 means 16".
+         *   15  0RRRRRGG GGGBBBBB
+         *   16  RRRRRGGG GG0BBBBB  (the Falcon's; SpriNTtoMac uses it too)
+         *   24  bytes RR GG BB
+         *   32  a long 0x00RRGGBB, bytes 00 RR GG BB
+         * One pixel after another, nothing interleaved, high byte first.
+         */
+        static const short r15[5] = { 10, 11, 12, 13, 14 };
+        static const short g15[5] = { 5, 6, 7, 8, 9 };
+        static const short r16[5] = { 11, 12, 13, 14, 15 };
+        static const short g16[5] = { 6, 7, 8, 9, 10 };
+        static const short b5[5] = { 0, 1, 2, 3, 4 };
+        static const short r8[8] = { 16, 17, 18, 19, 20, 21, 22, 23 };
+        static const short g8[8] = { 8, 9, 10, 11, 12, 13, 14, 15 };
+        static const short b8[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
+
+        intel_order = 0;
+        if (g_planes <= 16)
+        {
+            build_tab(rtab, g_planes == 15 ? r15 : r16, 5);
+            build_tab(gtab, g_planes == 15 ? g15 : g16, 5);
+            build_tab(btab, b5, 5);
+            bytespp = 2;
+        }
+        else
+        {
+            build_tab(rtab, r8, 8);
+            build_tab(gtab, g8, 8);
+            build_tab(btab, b8, 8);
+            bytespp = g_planes == 24 ? 3 : 4;
+        }
     }
 }
 
